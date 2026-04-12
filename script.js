@@ -24,13 +24,17 @@ const PACKET_COLORS = {
     5: "rgb(189, 195, 199)"
 };
 
+// הגדרת המונה הגלובלי
+let packetCounter = 1; 
+
 // --- Min-Heap Implementation ---
 class MinHeap {
     constructor() { this.data = []; }
     get size() { return this.data.length; }
     
     compare(a, b) {
-        if (a.priority === b.priority) return a.timestamp - b.timestamp;
+        // שימוש ב-ID כשובר שוויון (במקום timestamp) להמחשה ויזואלית
+        if (a.priority === b.priority) return a.id - b.id;
         return a.priority - b.priority;
     }
     
@@ -86,7 +90,7 @@ class Packet {
     constructor(priority, app_name) {
         this.priority = priority;
         this.app_name = app_name;
-        this.timestamp = performance.now();
+        this.id = packetCounter++; // הקצאת מספר סידורי וקידום המונה
         this.color = PACKET_COLORS[priority];
         this.state = STATE_APPROACHING;
         this.x = INPUT_PORT_X - (PACKET_SIZE * 2);
@@ -110,7 +114,11 @@ class Packet {
             ctx.font = "bold 16px Arial";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText(this.priority, x, y);
+            ctx.fillText(this.priority, x, y - 4); // הזזנו טיפה למעלה
+
+            // התוספת החדשה: ציור ה-ID מתחת לעדיפות
+            ctx.font = "normal 11px Arial";
+            ctx.fillText("id:" + this.id, x, y + 10);
 
             ctx.fillStyle = "black";
             ctx.font = "bold 14px Arial";
@@ -126,7 +134,11 @@ class Packet {
             ctx.font = "bold 16px Arial";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText(this.priority, x, y);
+            ctx.fillText(this.priority, x, y - 4); // הזזנו טיפה למעלה
+
+            // התוספת החדשה: ציור ה-ID בחבילה מרובעת
+            ctx.font = "normal 10px Arial";
+            ctx.fillText("id:" + this.id, x, y + 10);
 
             ctx.fillStyle = "black";
             ctx.font = "bold 12px Arial";
@@ -184,6 +196,7 @@ function resetAll() {
     fading_packets = [];
     auto_traffic = false;
     dropped_stats = {0: 0, 1: 0, 3: 0, 5: 0};
+    packetCounter = 1; // איפוס המונה!
 }
 
 // --- UI Buttons ---
