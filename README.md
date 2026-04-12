@@ -48,16 +48,19 @@ The code follows an Object-Oriented Programming (OOP) structure and is divided i
 ### 1. `MinHeap` Class (Data Structure)
 Since JavaScript does not have a built-in Heap, a custom array-based implementation was created.
 * **`bubbleUp` / `bubbleDown`:** Helper methods that maintain the heap property after every insertion or deletion.
-* **`compare(a, b)`:** The comparator function first evaluates the priority level. In the event of a tie, it compares the Timestamp (arrival time) to ensure fairness, mimicking Weighted Fair Queuing (WFQ).
+* **`compare(a, b)`:** The comparator function first evaluates the priority level. In the event of a tie, it compares the Timestamp (arrival time/ID) to ensure fairness, preventing packet starvation.
 * **`removeAt(idx)`:** A critical method that allows the deletion of a specific node from the tree during a memory overflow, making room for a higher-priority packet to take its place.
 
 ### 2. `Packet` Class (Data Payload)
-Represents a data packet object. Each packet stores its application type, priority level, arrival Timestamp, physical (X, Y) coordinates on the canvas, and its current state (`STATE_APPROACHING`, `STATE_QUEUED`, `STATE_DEPARTING`). The class includes a `draw` method responsible for rendering the packet (either as a moving square or as a circular node within the tree).
+Represents a data packet object. Each packet stores its application type, priority level, arrival Timestamp (ID), physical (X, Y) coordinates on the canvas, and its current state (`STATE_APPROACHING`, `STATE_QUEUED`, `STATE_DEPARTING`). The class includes a `draw` method responsible for rendering the packet (either as a moving square or as a circular node within the tree).
 
-### 3. QoS Logic & Admission Control
-The core logic resides in the main animation loop. When a packet reaches the Router's input port, two conditions are evaluated:
-1. Is there available space in the queue (less than `BUFFER_MAX_SIZE`)? If so, the packet is added using `heap.push()`.
-2. **Buffer Overflow Handling:** If the queue is full, the system scans the heap to find the index of the packet with the lowest current priority. If the incoming packet has a higher priority than the lowest-priority packet in the queue, the "Victim" packet is evicted from the tree. This triggers a fading drop animation (`FadingPacket`), and updates the "Dropped (Starvation)" statistics.
+### 3. QoS Logic & Network Simulation
+The core networking logic resides in the main animation loop, pushing the data structure beyond a simple queue to a realistic Quality of Service (QoS) router. The system simulates real-world network congestion handling:
+
+* **Admission Control:** When a packet arrives, the router checks if there is available space (`heap.size < BUFFER_MAX_SIZE`). If so, it is safely queued.
+* **Preemption (Tail Drop Avoidance):** Standard FIFO routers drop newly arriving packets when the buffer is full (Tail Drop). To implement true QoS, mirroring the architecture of modern Software Routers, this simulation uses a Preemption algorithm. It scans the heap, identifies the lowest-priority packet (and the newest among them to protect older packets), evicts it (`removeAt`), and injects the critical packet. This dynamically enforces priority even at 100% capacity, accurately reflecting real-world network congestion management.
+* **Starvation Prevention (Tie-Breaker):** A standard Heap is unstable and can trap packets of the same priority indefinitely. By integrating the `Timestamp/ID` into the heap's comparator, the router ensures strict FIFO behavior within the same priority class, preventing packet Starvation.
+* **Jitter & Packet Loss Mitigation:** The visualizer dynamically demonstrates how the Priority Queue guarantees constant low latency for critical traffic (mitigating Jitter for Zoom/Voice) while intelligently managing Packet Loss by dropping only non-essential traffic (like Emails) during severe network spikes.
 
 ### 4. Render Loop (`requestAnimationFrame`)
 The graphics engine clears the Canvas every frame, recalculates the node positions for the tree (using a geometric calculation in `calcTreePositions`), updates the coordinates of moving packets, and renders all hardware visuals and UI statistics on the screen.
